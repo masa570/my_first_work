@@ -1,0 +1,329 @@
+<?php
+session_start();
+if(!is_file("save_data.json")){//ファイルの読み込み&作成
+    file_put_contents("save_data.json","");
+    $create_data=[
+        "wood"=>0,
+        "stone"=>0,
+        "iron"=>0,
+        "wood_level"=>0,
+        "stone_level"=>0,
+        "iron_level"=>0,
+        "wood_buildings"=>0,
+        "stone_buildings"=>0,
+        "iron_buildings"=>0,
+        "last_access"=>time(),
+        "wood_level_cost"=>100,
+        "stone_level_cost"=>100,
+        "iron_level_cost"=>100,
+        "wood_build_cost"=>300,
+        "stone_build_cost"=>300,
+        "iron_build_cost"=>300,
+        "plus_wood"=>1,
+        "plus_stone"=>1,
+        "plus_iron"=>1,
+        "village_level"=>1
+    ];
+    file_put_contents("save_data.json",json_encode($create_data,JSON_PRETTY_PRINT
+));
+}
+$data=json_decode(file_get_contents("save_data.json"),true);
+$wood_num=$data["wood"];//データの取得
+$stone_num=$data["stone"];
+$iron_num=$data["iron"];
+$wood_level=$data["wood_level"];
+$stone_level=$data["stone_level"];
+$iron_level=$data["iron_level"];
+$wood_build=$data["wood_buildings"];
+$stone_build=$data["stone_buildings"];
+$iron_build=$data["iron_buildings"];
+$last=$data["last_access"];
+$wood_cost=$data["wood_level_cost"];
+$stone_cost=$data["stone_level_cost"];
+$iron_cost=$data["iron_level_cost"];
+$wood_build_cost=$data["wood_build_cost"];
+$stone_build_cost=$data["stone_build_cost"];
+$iron_build_cost=$data["iron_build_cost"];
+$plus_wood=$data["plus_wood"];
+$plus_stone=$data["plus_stone"];
+$plus_iron=$data["plus_iron"];
+$village_level=$data["village_level"];
+file_put_contents("save_data.json",json_encode($data,JSON_PRETTY_PRINT));
+$village_effect=1+($village_level-1)*0.1;//村の増加量の設定
+
+
+//素材の増加
+$now=time();
+$pass_time=$now-$last;
+
+$add_wood=round($pass_time*($wood_level+1)*$village_level)*$plus_wood;//木の増加
+$wood_num+=$add_wood;
+$data["wood"]+=$add_wood;
+
+$ston_time=round($pass_time*0.6);//石の増加
+$add_stone=round($ston_time*($stone_level+1)*$village_level)*$plus_stone;
+$stone_num+=$add_stone;
+$data["stone"]+=$add_stone;
+
+$iron_time=round($pass_time*0.3);//鉄の増加
+$add_iron=round($iron_time*($iron_level+1)*$village_level)*$plus_iron;
+$iron_num+=$add_iron;
+$data["iron"]+=$add_iron;
+
+$data["last_access"]=time();//時間の更新
+//上限の確認
+if($wood_num>=100000){
+    $wood_num=99999;
+    $data["wood"]=$wood_num;
+}
+if($stone_num>=100000){
+    $stone_num=99999;
+    $data["stone"]=$stone_num;
+}
+if($iron_num>=100000){
+    $iron_num=99999;
+    $data["iron"]=$wood_num;
+}
+
+
+//セーブ
+file_put_contents("save_data.json",json_encode($data,JSON_PRETTY_PRINT));
+
+
+if($_SERVER["REQUEST_METHOD"]==="POST"){
+    //レベルアップ処理
+    if(!empty($_POST["wood_up"])){
+        if($wood_cost<=$wood_num){
+            $wood_level+=1;
+            $wood_num-=$wood_cost;
+            $data["wood"]=$wood_num;
+            $data["wood_level"]=$wood_level;
+            $wood_cost=round($wood_cost*1.2);
+            $data["wood_level_cost"]=$wood_cost;
+            $_SESSION["msg"]="木材をアップグレードしました";
+            file_put_contents("save_data.json",json_encode($data,JSON_PRETTY_PRINT));
+            header("Location:".$_SERVER["PHP_SELF"]);
+            exit;
+        }else{
+            $_SESSION["msg"]="木材が足りません";
+            header("Location:".$_SERVER["PHP_SELF"]);
+            exit;
+        }
+    }elseif(!empty($_POST["stone_up"])){
+        if($stone_cost<=$stone_num){
+            $stone_level+=1;
+            $stone_num-=$stone_cost;
+            $data["stone"]=$stone_num;
+            $data["stone_level"]=$stone_level;
+            $stone_cost=round($stone_cost*1.2);
+            $data["stone_level_cost"]=$stone_cost;
+            $_SESSION["msg"]="石をアップグレードしました";
+            file_put_contents("save_data.json",json_encode($data,JSON_PRETTY_PRINT));
+            header("Location:".$_SERVER["PHP_SELF"]);
+            exit;
+        }else{
+            $_SESSION["msg"]="石が足りません";
+            header("Location:".$_SERVER["PHP_SELF"]);
+            exit;
+        }
+    }elseif(!empty($_POST["iron_up"])){
+        if($iron_cost<=$iron_num){
+            $iron_level+=1;
+            $iron_num-=$iron_cost;
+            $data["iron"]=$iron_num;
+            $data["iron_level"]=$iron_level;
+            $iron_cost=round($iron_cost*1.2);
+            $data["iron_level_cost"]=$iron_cost;
+            $_SESSION["msg"]="鉄をアップグレードしました";
+            file_put_contents("save_data.json",json_encode($data,JSON_PRETTY_PRINT));
+            header("Location:".$_SERVER["PHP_SELF"]);
+            exit;
+        }else{
+            $_SESSION["msg"]="鉄が足りません";
+            header("Location:".$_SERVER["PHP_SELF"]);
+            exit;
+        }
+    }elseif(!empty($_POST["faci_wood_up"])){//施設のレベルアップ処理
+        if($wood_build_cost<=$wood_num){
+            $plus_wood=round($plus_wood+0.15,2);
+            $data["plus_wood"]=$plus_wood;
+            $wood_num-=$wood_build_cost;
+            $data["wood"]=round($wood_num);
+            $wood_buil_cost=round($wood_build_cost*1.2);
+            $data["wood_build_cost"]=$wood_buil_cost;
+            $wood_build+=1;
+            $data["wood_buildings"]=$wood_build;
+            $_SESSION["msg"]="伐採所をアップグレードしました";
+            file_put_contents("save_data.json",json_encode($data,JSON_PRETTY_PRINT));
+            header("Location:".$_SERVER["PHP_SELF"]);
+            exit;
+        }else{
+            $_SESSION["msg"]="木材が足りません";
+            file_put_contents("save_data.json",json_encode($data,JSON_PRETTY_PRINT));
+            header("Location:".$_SERVER["PHP_SELF"]);
+            exit;
+        }
+    }elseif(!empty($_POST["faci_stone_up"])){
+        if($stone_build_cost<=$stone_num){
+            $plus_stone=round($plus_stone+0.15,2);
+            $data["plus_stone"]=$plus_stone;
+            $stone_num-=$stone_build_cost;
+            $data["stone"]=round($stone_num);
+            $stone_buil_cost=round($stone_build_cost*1.2);
+            $data["stone_build_cost"]=$stone_buil_cost;
+            $stone_build+=1;
+            $data["stone_buildings"]=$stone_build;
+            $_SESSION["msg"]="採石所をアップグレードしました";
+            file_put_contents("save_data.json",json_encode($data,JSON_PRETTY_PRINT));
+            header("Location:".$_SERVER["PHP_SELF"]);
+            exit;
+        }else{
+            $_SESSION["msg"]="石が足りません";
+            file_put_contents("save_data.json",json_encode($data,JSON_PRETTY_PRINT));
+            header("Location:".$_SERVER["PHP_SELF"]);
+            exit;
+        }
+    }elseif(!empty($_POST["faci_iron_up"])){
+        if($iron_build_cost<=$iron_num){
+            $plus_iron=round($plus_iron+0.15,2);
+            $data["plus_iron"]=$plus_iron;
+            $iron_num-=$iron_build_cost;
+            $data["iron"]=round($iron_num);
+            $iron_buil_cost=round($iron_build_cost*1.2);
+            $data["iron_build_cost"]=$iron_buil_cost;
+            $iron_build+=1;
+            $data["iron_buildings"]=$iron_build;
+            $_SESSION["msg"]="鉱山をアップグレードしました";
+            file_put_contents("save_data.json",json_encode($data,JSON_PRETTY_PRINT));
+            header("Location:".$_SERVER["PHP_SELF"]);
+            exit;
+        }else{
+            $_SESSION["msg"]="鉄が足りません";
+            file_put_contents("save_data.json",json_encode($data,JSON_PRETTY_PRINT));
+            header("Location:".$_SERVER["PHP_SELF"]);
+            exit;
+        }
+    }elseif(!empty($_POST["develope_village"])){//村の発展各1000個
+        if($village_level>9){
+            $_SESSION["msg"]="村のレベルが上限に達しました";
+            file_put_contents("save_data.json",json_encode($data,JSON_PRETTY_PRINT));
+            header("Location:".$_SERVER["PHP_SELF"]);
+            exit;
+        }
+        $cost=$village_level*1000;//村の発展のコストの設定
+        if($wood_num>=$cost && $stone_num>=$cost && $iron_num>=$cost){
+            $wood_num-=$cost;//素材の減少
+            $stone_num-=$cost;
+            $iron_num-=$cost;
+            $village_level+=1;
+            $village_effect+=0.1;
+            $data["wood"]=$wood_num;//データの更新
+            $data["stone"]=$stone_num;
+            $data["iron"]=$iron_num;
+            $data["village_level"]=$village_level;
+            $_SESSION["msg"]="村が発展しました";
+            file_put_contents("save_data.json",json_encode($data,JSON_PRETTY_PRINT));
+            header("Location:".$_SERVER["PHP_SELF"]);
+            exit;
+        }else{
+            $_SESSION["msg"]="村の発展の素材が足りないです";
+            header("Location:".$_SERVER["PHP_SELF"]);
+            exit;
+        }
+    }elseif(!empty($_POST["reset_all"])){
+        $data=[
+        "wood"=>0,
+        "stone"=>0,
+        "iron"=>0,
+        "wood_level"=>0,
+        "stone_level"=>0,
+        "iron_level"=>0,
+        "wood_buildings"=>0,
+        "stone_buildings"=>0,
+        "iron_buildings"=>0,
+        "last_access"=>time(),
+        "wood_level_cost"=>100,
+        "stone_level_cost"=>100,
+        "iron_level_cost"=>100,
+        "wood_build_cost"=>300,
+        "stone_build_cost"=>300,
+        "iron_build_cost"=>300,
+        "plus_wood"=>1,
+        "plus_stone"=>1,
+    "plus_iron"=>1,
+    "village_level"=>1
+    ];
+        $_SESSION["msg"]="データをリセットしました";
+        file_put_contents("save_data.json",json_encode($data,JSON_PRETTY_PRINT));
+        header("Location:".$_SERVER["PHP_SELF"]);
+        exit;
+    }
+}
+if(isset($_SESSION["msg"])){
+    echo$_SESSION["msg"];
+    unset($_SESSION["msg"]);
+}
+?>
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="ja">
+    <title>放置ゲーム</title>
+</head>
+<body>
+    <br>
+    <form method="POST">
+        <table border="3">
+        <tr>
+                <th></th>
+                <th>木</th>
+                <th>石</th>
+                <th>鉄</th>
+        </tr>
+        <tr>
+            <td>レベル</td>
+            <td>lv.<?=$wood_level?></td>
+            <td>lv.<?=$stone_level?></td>
+            <td>lv.<?=$iron_level?></td>
+        </tr>
+        <tr>
+            <td>所持数</td>
+            <td><?=$wood_num?>コ</td>
+            <td><?=$stone_num?>コ</td>
+            <td><?=$iron_num?>コ</td>
+        </tr>
+        <tr>
+            <td>増加量</td>
+            <td><?=round(round(($wood_level+1)*$village_level)*$plus_wood,1)?>/s</td>
+            <td><?=round(round(($stone_level+1)*$village_level)*$plus_stone*0.6,1)?>/s</td>
+            <td><?=round(round(($iron_level+1)*$village_level)*$plus_iron*0.3,1)?>/s</td>
+        </tr>
+        <tr>
+            <td>レベルup</td>
+            <td><?=$wood_cost?><input type="submit" value="木をレベルアップ:" name="wood_up"></td>
+            <td><?=$stone_cost?><input type="submit" value="石をレベルアップ" name="stone_up"></td>
+            <td><?=$iron_cost?><input type="submit" value="鉄をレベルアップ" name="iron_up"></td>
+        </tr>
+        <tr>
+            <td>施設のレベル</td>
+            <td>伐採場lv.<?=$wood_build?></td>
+            <td>採石場lv.<?=$stone_build?></td>
+            <td>鉱山lv.<?=$iron_build?></td>
+        </tr>
+        <tr>
+            <td>施設の強化</td>
+            <td><?=$wood_build_cost?><input type="submit" value="レベルアップ" name="faci_wood_up"></td>
+            <td><?=$stone_build_cost?><input type="submit" value="レベルアップ" name="faci_stone_up"></td>
+            <td><?=$iron_build_cost?><input type="submit" value="レベルアップ" name="faci_iron_up"></td>
+        </tr>
+        <tr>
+            <td>村を発展させる</td>
+            <td>レベル<?=$village_level?></td>
+            <td>必要数:各<?=$village_level*1000?>コ</td>
+            <td><input type="submit" value="発展させる"name="develope_village"></td>
+        </tr>
+    </table>
+    <input type="submit" value="リセット" name="reset_all">
+    </form>
+</body>
+</html>

@@ -1,0 +1,22 @@
+{
+    "wood": 18,
+    "stone": 11,
+    "iron": 6,
+    "wood_level": 0,
+    "stone_level": 0,
+    "iron_level": 0,
+    "wood_buildings": 0,
+    "stone_buildings": 0,
+    "iron_buildings": 0,
+    "last_access": 1764331095,
+    "wood_level_cost": 100,
+    "stone_level_cost": 100,
+    "iron_level_cost": 100,
+    "wood_build_cost": 300,
+    "stone_build_cost": 300,
+    "iron_build_cost": 300,
+    "plus_wood": 1,
+    "plus_stone": 1,
+    "plus_iron": 1,
+    "village_level": 1
+}
